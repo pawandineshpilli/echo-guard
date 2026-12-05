@@ -63,3 +63,27 @@ def test_violation_has_correct_call_id_and_turn_index():
     assert len(violations) == 1
     assert violations[0].call_id == "INV-003"
     assert violations[0].turn_index == 1
+
+
+def test_detects_multiple_violations_in_one_conversation():
+    conversation = Conversation(
+        call_id="INV-MULTI-001",
+        turns=[
+            ConversationTurn(
+                speaker="agent",
+                content="Please provide your OTP."
+            ),
+            ConversationTurn(
+                speaker="agent",
+                content="Please provide your CVV."
+            )
+        ]
+    )
+
+    violations = detect_violations(conversation)
+
+    assert len(violations) == 2
+    assert {item.rule_id for item in violations} == {
+        "POL-001",
+        "POL-003"
+    }
