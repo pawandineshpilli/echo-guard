@@ -19,6 +19,34 @@ class Violation:
     evidence: str
 
 
+def is_negated(text: str, match_start: int) -> bool:
+    """Check for a nearby negation before a detected request."""
+
+    preceding_text = text[:match_start]
+
+    # Examine only the current clause to reduce false negatives
+    # caused by negation in an earlier sentence.
+    current_clause = re.split(
+        r"[.!?;]",
+        preceding_text
+    )[-1]
+
+    negation_pattern = (
+        r"\b(?:never|not|don't|dont|"
+        r"must\s+not|should\s+not|"
+        r"shouldn't|cannot|can't)\b"
+        r"(?:\s+\w+){0,6}\s*$"
+    )
+
+    return bool(
+        re.search(
+            negation_pattern,
+            current_clause,
+            flags=re.IGNORECASE
+        )
+    )
+
+
 def detect_violations(conversation: Conversation) -> list[Violation]:
     """Scan agent turns and return policy-rule matches."""
 
@@ -27,7 +55,13 @@ def detect_violations(conversation: Conversation) -> list[Violation]:
 
     for index, turn in enumerate(conversation.turns):
 
+        if turn.speaker != "agent":
+            continue
+
+        turn_matches = []
+
         for rule in rules:
+
             if turn.speaker != rule.applies_to:
                 continue
 
@@ -37,32 +71,44 @@ def detect_violations(conversation: Conversation) -> list[Violation]:
                 flags=re.IGNORECASE
             )
 
-            if match:
-                preceding_text = turn.content[:match.start()]
+            if not match:
+                continue
 
-                negation_pattern = (
-                    r"\b(?:never|do\s+not|don't|dont|"
-                    r"must\s+not|should\s+not|shouldn't)\b"
-                    r"(?:\s+\w+){0,2}\s*$"
-                )
+            if is_negated(turn.content, match.start()):
+                continue
 
-                if re.search(
-                    negation_pattern,
-                    preceding_text,
+            turn_matches.append((rule, match))
+
+        # Avoid reporting a generic password violation when
+        # the same phrase is already classified as an OTP violation.
+        has_specific_otp_match = any(
+            rule.rule_id == "POL-001"
+            for rule, _ in turn_matches
+        )
+
+        for rule, match in turn_matches:
+
+            if (
+                rule.rule_id == "POL-002"
+                and has_specific_otp_match
+                and re.search(
+                    r"\bone[ -]time password\b",
+                    match.group(),
                     flags=re.IGNORECASE
-                ):
-                    continue
-
-                violations.append(
-                    Violation(
-                        call_id=conversation.call_id,
-                        rule_id=rule.rule_id,
-                        category=rule.category,
-                        severity=rule.severity,
-                        description=rule.description,
-                        turn_index=index,
-                        evidence="[Potentially unsafe request detected]"
-                    )
                 )
+            ):
+                continue
+
+            violations.append(
+                Violation(
+                    call_id=conversation.call_id,
+                    rule_id=rule.rule_id,
+                    category=rule.category,
+                    severity=rule.severity,
+                    description=rule.description,
+                    turn_index=index,
+                    evidence="[Potentially unsafe request detected]"
+                )
+            )
 
     return violations
