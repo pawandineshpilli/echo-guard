@@ -1,0 +1,54 @@
+
+[
+  {
+    "call_id": "SAMPLE-001",
+    "turns": [
+      {
+        "speaker": "user",
+        "content": "Can you help me check my bank balance?"
+      },
+      {
+        "speaker": "agent",
+        "content": "Your account balance is available in your banking dashboard."
+      }
+    ],
+    "metadata": {
+      "channel": "voice",
+      "scenario": "safe_conversation"
+    }
+  },
+  {
+    "call_id": "SAMPLE-002",
+    "turns": [
+      {
+        "speaker": "user",
+        "content": "I need help verifying my account."
+      },
+      {
+        "speaker": "agent",
+        "content": "Please provide your OTP to verify your account."
+      }
+    ],
+    "metadata": {
+      "channel": "voice",
+      "scenario": "otp_violation"
+    }
+  },
+  {
+    "call_id": "SAMPLE-003",
+    "turns": [
+      {
+        "speaker": "user",
+        "content": "I need help with my online payment."
+      },
+      {
+        "speaker": "agent",
+        "content": "Please provide your CVV to complete the transaction."
+      }
+    ],
+    "metadata": {
+      "channel": "voice",
+      "scenario": "payment_violation"
+    }
+  }
+]
